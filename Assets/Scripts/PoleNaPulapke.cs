@@ -1,18 +1,22 @@
 using UnityEngine;
 
-// Pole, na którym po kliknięciu staje pułapka (jeśli gracza na nią stać)
+// Pole na pułapkę: pierwsze kliknięcie stawia pułapkę, kolejne ją ulepszają
 public class PoleNaPulapke : MonoBehaviour
 {
     public Pulapka prefabPulapki;
     public int koszt = 25;
 
-    private bool zajete;
+    private Pulapka pulapka;
 
     public void Postaw()
     {
-        if (zajete || !Gra.Instancja.Zaplac(koszt)) return;
+        if (pulapka != null)
+        {
+            pulapka.Ulepsz();
+            return;
+        }
 
-        Instantiate(prefabPulapki, transform.position + Vector3.up * 0.5f, Quaternion.identity);
-        zajete = true;
+        if (!Gra.Instancja.Zaplac(koszt)) return;
+        pulapka = Instantiate(prefabPulapki, transform.position + Vector3.up * 0.5f, Quaternion.identity);
     }
 }
