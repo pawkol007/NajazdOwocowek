@@ -23,12 +23,26 @@ public class Spawner : MonoBehaviour
             fala++;
             Gra.Instancja.fala = fala;
 
-            int ile = owadowWPierwszejFali + (fala - 1) * wiecejCoFale;
-            for (int i = 0; i < ile; i++)
+            if (fala > 5)
             {
-                Owad owad = Instantiate(prefabOwada, punkty[0].position, Quaternion.identity);
-                owad.Ustaw(punkty);
-                yield return new WaitForSeconds(odstep);
+                int ile = owadowWPierwszejFali + (fala - 4) * wiecejCoFale;
+                for (int i = 0; i < ile; i++)
+                {
+                    Owad owad = Instantiate(prefabOwada, punkty[0].position, Quaternion.identity);
+                    owad.Ustaw(punkty, Owad.TypPrzeciwnika.Armored);
+                    yield return new WaitForSeconds(odstep);
+                }
+            }
+
+            else
+            {
+                int ile = owadowWPierwszejFali + (fala - 1) * wiecejCoFale;
+                for (int i = 0; i < ile; i++)
+                {
+                    Owad owad = Instantiate(prefabOwada, punkty[0].position, Quaternion.identity);
+                    owad.Ustaw(punkty, Owad.TypPrzeciwnika.Basic);
+                    yield return new WaitForSeconds(odstep);
+                }
             }
 
             yield return new WaitForSeconds(przerwaMiedzyFalami);

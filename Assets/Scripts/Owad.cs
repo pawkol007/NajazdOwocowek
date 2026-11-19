@@ -7,10 +7,11 @@ public class Owad : MonoBehaviour
     public static readonly List<Owad> Wszystkie = new List<Owad>();
 
     public float predkosc = 3f;
-    public int zycie = 3;
+    public float zycie = 3;
     public int nagroda = 5;          // skrzydełka za pokonanie
     public int obrazeniaMisce = 1;
     public float bujanie = 0.3f;     // jak mocno owad buja się w locie
+    public enum TypPrzeciwnika { Basic, Armored, Necromant, Prime, Heretic };
 
     private Transform[] punkty;
     private int cel;
@@ -21,13 +22,20 @@ public class Owad : MonoBehaviour
     void OnEnable() { Wszystkie.Add(this); }
     void OnDisable() { Wszystkie.Remove(this); }
 
-    public void Ustaw(Transform[] trasa)
+    public void Ustaw(Transform[] trasa, TypPrzeciwnika typPrzeciwnika)
     {
         punkty = trasa;
         pozycjaNaTrasie = punkty[0].position;
         transform.position = pozycjaNaTrasie;
         cel = 1;
         przesuniecieBujania = Random.Range(0f, 10f); // każdy owad buja się inaczej
+
+        if(typPrzeciwnika == TypPrzeciwnika.Armored)
+        {
+            predkosc -= predkosc * 0.3f;
+            zycie += zycie * 0.5f;
+            nagroda += 2;
+        }
     }
 
     void Update()
