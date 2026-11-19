@@ -1,11 +1,15 @@
 using UnityEngine;
 
-// Pułapka co jakiś czas uderza najbliższego owada w zasięgu
+// Pułapka co jakiś czas uderza najbliższego owada w zasięgu, można ją ulepszyć
 public class Pulapka : MonoBehaviour
 {
     public float zasieg = 4f;
     public float odstepAtaku = 1f;
     public int obrazenia = 1;
+
+    public int poziom = 1;
+    public int maxPoziom = 3;
+    public int kosztUlepszenia = 30;
 
     private float licznik;
 
@@ -19,6 +23,21 @@ public class Pulapka : MonoBehaviour
 
         cel.Zran(obrazenia);
         licznik = odstepAtaku;
+    }
+
+    public void Ulepsz()
+    {
+        if (poziom >= maxPoziom || !Gra.Instancja.Zaplac(kosztUlepszenia)) return;
+
+        poziom++;
+        obrazenia++;
+        odstepAtaku *= 0.8f;
+        zasieg += 0.5f;
+
+        // ulepszona pułapka jest większa i jaśniejsza
+        transform.localScale *= 1.15f;
+        var rend = GetComponentInChildren<Renderer>();
+        if (rend != null) rend.material.color = Color.Lerp(rend.material.color, Color.yellow, 0.35f);
     }
 
     private Owad NajblizszyOwad()
@@ -35,6 +54,17 @@ public class Pulapka : MonoBehaviour
             }
         }
         return najblizszy;
+    }
+
+    // poziom pułapki nad nią na ekranie
+    void OnGUI()
+    {
+        Vector3 ekran = Camera.main.WorldToScreenPoint(transform.position + Vector3.up * 1.2f);
+        if (ekran.z < 0) return;
+
+        string tekst = poziom >= maxPoziom ? "MAX" : "Poz. " + poziom;
+        var styl = new GUIStyle(GUI.skin.label) { fontSize = 18, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+        GUI.Label(new Rect(ekran.x - 40, Screen.height - ekran.y - 12, 80, 24), tekst, styl);
     }
 
     // zasięg widoczny po zaznaczeniu pułapki w edytorze
