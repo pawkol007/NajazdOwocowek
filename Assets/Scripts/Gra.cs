@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
-// Stan gry: skrzydełka, życie miski, klikanie w pola i prosty napis na ekranie
+// Stan gry: skrzydełka, życie miski, klikanie w pola i interfejs na ekranie
 public class Gra : MonoBehaviour
 {
     public static Gra Instancja { get; private set; }
@@ -12,11 +12,20 @@ public class Gra : MonoBehaviour
     public int fala;                      // ustawia Spawner
 
     public bool Koniec { get; private set; }
+    public bool Wygrana { get; private set; }
+
+    private int maxZycie;
+    private GUIStyle tekst, duzy, przycisk;
+
+    // prostokąty interfejsu, żeby kliknięcie w nie nie stawiało pułapki
+    private Rect panel = new Rect(15, 15, 270, 135);
+    private Rect Przycisk => new Rect(Screen.width / 2 - 150, Screen.height - 95, 300, 65);
 
     void Awake()
     {
         Instancja = this;
         Time.timeScale = 1f;
+        maxZycie = zycieMiski;
     }
 
     void Update()
@@ -24,23 +33,36 @@ public class Gra : MonoBehaviour
         var mysz = Mouse.current;
         var klawiatura = Keyboard.current;
 
-        if (Koniec)
+        if (Koniec || Wygrana)
         {
             if (klawiatura != null && klawiatura.rKey.wasPressedThisFrame)
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             return;
         }
 
-        // kliknięcie w pole stawia pułapkę
+        // spacja startuje następną falę
+        if (klawiatura != null && klawiatura.spaceKey.wasPressedThisFrame && Spawner.Instancja != null)
+            Spawner.Instancja.StartFali();
+
+        // kliknięcie w pole stawia pułapkę albo ją ulepsza
         if (mysz != null && mysz.leftButton.wasPressedThisFrame)
         {
-            Ray promien = Camera.main.ScreenPointToRay(mysz.position.ReadValue());
+            Vector2 poz = mysz.position.ReadValue();
+            if (NadInterfejsem(poz)) return;
+
+            Ray promien = Camera.main.ScreenPointToRay(poz);
             if (Physics.Raycast(promien, out RaycastHit trafienie, 200f))
             {
                 var pole = trafienie.collider.GetComponent<PoleNaPulapke>();
                 if (pole != null) pole.Postaw();
             }
         }
+    }
+
+    private bool NadInterfejsem(Vector2 poz)
+    {
+        Vector2 gui = new Vector2(poz.x, Screen.height - poz.y); // GUI liczy y od góry
+        return panel.Contains(gui) || Przycisk.Contains(gui);
     }
 
     public bool Zaplac(int koszt)
@@ -57,7 +79,7 @@ public class Gra : MonoBehaviour
 
     public void ZranMiske(int ile)
     {
-        if (Koniec) return;
+        if (Koniec || Wygrana) return;
         zycieMiski -= ile;
         if (zycieMiski <= 0)
         {
@@ -67,18 +89,84 @@ public class Gra : MonoBehaviour
         }
     }
 
+    public void Wygraj()
+    {
+        if (Koniec) return;
+        Wygrana = true;
+        Time.timeScale = 0f;
+    }
+
     void OnGUI()
     {
-        var styl = new GUIStyle(GUI.skin.label) { fontSize = 26 };
-        GUI.Label(new Rect(20, 20, 500, 40), "Skrzydełka: " + skrzydelka, styl);
-        GUI.Label(new Rect(20, 55, 500, 40), "Miska: " + zycieMiski, styl);
-        GUI.Label(new Rect(20, 90, 500, 40), "Fala: " + fala, styl);
+        if (tekst == null)
+        {
+            tekst = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold };
+            tekst.normal.textColor = Color.white;
+            duzy = new GUIStyle(tekst) { fontSize = 44, alignment = TextAnchor.MiddleCenter };
+            przycisk = new GUIStyle(GUI.skin.button) { fontSize = 26, fontStyle = FontStyle.Bold };
+        }
+
+        var spawner = Spawner.Instancja;
+        int liczbaFal = spawner != null ? spawner.liczbaFal : 0;
+
+        // panel z informacjami
+        Ramka(panel);
+        GUI.Label(new Rect(30, 22, 250, 30), "Skrzydełka: " + skrzydelka, tekst);
+        GUI.Label(new Rect(30, 55, 250, 30), "Miska: " + zycieMiski + " / " + maxZycie, tekst);
+        Pasek(new Rect(30, 87, 240, 12), (float)zycieMiski / maxZycie);
+        GUI.Label(new Rect(30, 105, 250, 30), "Fala: " + fala + " / " + liczbaFal, tekst);
+
+        // podpowiedź na dole ekranu
+        GUI.Label(new Rect(20, Screen.height - 35, 700, 30),
+            "Pole: pułapka (25)   Kliknij ponownie: ulepszenie (30)   Spacja: start fali", tekst);
 
         if (Koniec)
         {
-            var duzy = new GUIStyle(styl) { fontSize = 44, alignment = TextAnchor.MiddleCenter };
-            GUI.Label(new Rect(0, Screen.height / 2 - 60, Screen.width, 60), "Owady zjadły owoce!", duzy);
-            GUI.Label(new Rect(0, Screen.height / 2, Screen.width, 60), "Wciśnij R, aby zagrać ponownie", duzy);
+            Komunikat("Owady zjadły owoce!");
+            return;
         }
+        if (Wygrana)
+        {
+            Komunikat("Wygrana! Owoce obronione");
+            return;
+        }
+
+        if (spawner == null) return;
+
+        if (spawner.MoznaStartowac)
+        {
+            string napis = spawner.Fala == 0 ? "Start" : "Następna fala (" + (spawner.Fala + 1) + "/" + liczbaFal + ")";
+            if (GUI.Button(Przycisk, napis, przycisk)) spawner.StartFali();
+        }
+        else if (spawner.FalaTrwa)
+        {
+            GUI.Label(new Rect(0, 20, Screen.width, 40), "Fala " + spawner.Fala + " w toku...", new GUIStyle(tekst) { alignment = TextAnchor.UpperCenter });
+        }
+    }
+
+    // półprzezroczyste tło pod tekstem
+    private void Ramka(Rect r)
+    {
+        GUI.color = new Color(0, 0, 0, 0.55f);
+        GUI.DrawTexture(r, Texture2D.whiteTexture);
+        GUI.color = Color.white;
+    }
+
+    // pasek życia miski: zielony, przy końcu czerwony
+    private void Pasek(Rect r, float procent)
+    {
+        GUI.color = new Color(0.25f, 0.25f, 0.25f);
+        GUI.DrawTexture(r, Texture2D.whiteTexture);
+        GUI.color = Color.Lerp(Color.red, Color.green, procent);
+        GUI.DrawTexture(new Rect(r.x, r.y, r.width * procent, r.height), Texture2D.whiteTexture);
+        GUI.color = Color.white;
+    }
+
+    private void Komunikat(string tytul)
+    {
+        var r = new Rect(Screen.width / 2 - 300, Screen.height / 2 - 90, 600, 180);
+        Ramka(r);
+        GUI.Label(new Rect(r.x, r.y + 25, r.width, 60), tytul, duzy);
+        GUI.Label(new Rect(r.x, r.y + 105, r.width, 40), "Wciśnij R, aby zagrać ponownie", new GUIStyle(tekst) { alignment = TextAnchor.MiddleCenter });
     }
 }
