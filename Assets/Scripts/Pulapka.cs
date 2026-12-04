@@ -1,11 +1,12 @@
 using UnityEngine;
 
-// Pułapka co jakiś czas uderza najbliższego owada w zasięgu, można ją ulepszyć
+// Pułapka co jakiś czas strzela w najbliższego owada w zasięgu, można ją ulepszyć
 public class Pulapka : MonoBehaviour
 {
     public float zasieg = 4f;
     public float odstepAtaku = 1f;
     public int obrazenia = 1;
+    public Color kolorPocisku = new Color(1f, 0.55f, 0.1f);
 
     public int poziom = 1;
     public int maxPoziom = 3;
@@ -21,7 +22,8 @@ public class Pulapka : MonoBehaviour
         Owad cel = NajblizszyOwad();
         if (cel == null) return;
 
-        cel.Zran(obrazenia);
+        // pocisk większy na wyższym poziomie
+        Pocisk.Wystrzel(transform.position + Vector3.up * 0.5f, cel, obrazenia, kolorPocisku, 0.2f + 0.05f * poziom);
         licznik = odstepAtaku;
     }
 
