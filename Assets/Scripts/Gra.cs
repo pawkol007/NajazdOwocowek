@@ -45,7 +45,8 @@ public class Gra : MonoBehaviour
             Spawner.Instancja.StartFali();
 
         // kliknięcie w pole stawia pułapkę albo ją ulepsza
-        if (mysz != null && mysz.leftButton.wasPressedThisFrame)
+        // lewy przycisk: zwykła pułapka, prawy: spowalniająca
+        if (mysz != null && (mysz.leftButton.wasPressedThisFrame || mysz.rightButton.wasPressedThisFrame))
         {
             Vector2 poz = mysz.position.ReadValue();
             if (NadInterfejsem(poz)) return;
@@ -54,9 +55,14 @@ public class Gra : MonoBehaviour
             if (Physics.Raycast(promien, out RaycastHit trafienie, 200f))
             {
                 var pole = trafienie.collider.GetComponent<PoleNaPulapke>();
-                if (pole != null) pole.Postaw();
+                if (pole != null)
+                {
+                    if (mysz.leftButton.wasPressedThisFrame) pole.Postaw();
+                    else pole.PostawSpowalniajaca();
+                }
             }
         }
+
     }
 
     private bool NadInterfejsem(Vector2 poz)
@@ -117,8 +123,9 @@ public class Gra : MonoBehaviour
         GUI.Label(new Rect(30, 105, 250, 30), "Fala: " + fala + " / " + liczbaFal, tekst);
 
         // podpowiedź na dole ekranu
-        GUI.Label(new Rect(20, Screen.height - 35, 700, 30),
-            "Pole: pułapka (25)   Kliknij ponownie: ulepszenie (30)   Spacja: start fali", tekst);
+        GUI.Label(new Rect(20, Screen.height - 35, 900, 30),
+            "LPM: pułapka (25)   PPM: spowalniająca (35)   Ponowne kliknięcie: ulepszenie   Spacja: start fali", tekst);
+
 
         if (Koniec)
         {

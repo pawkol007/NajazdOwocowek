@@ -8,9 +8,9 @@ public class Owad : MonoBehaviour
 
     public float predkosc = 3f;
     public float zycie = 3;
-    public int nagroda = 5;          // skrzydełka za pokonanie
+    public int nagroda = 5; // skrzydełka za pokonanie
     public int obrazeniaMisce = 1;
-    public float bujanie = 0.3f;     // jak mocno owad buja się w locie
+    public float bujanie = 0.3f; // jak mocno owad buja się w locie
     public enum TypPrzeciwnika { Basic, Armored, Necromant, Prime, Heretic };
 
     private Transform[] punkty;
@@ -18,6 +18,10 @@ public class Owad : MonoBehaviour
     private bool martwy;
     private Vector3 pozycjaNaTrasie;
     private float przesuniecieBujania;
+
+    // spowolnienie (np. od pułapki spowalniającej)
+    private float czasSpowolnienia;
+    private float mnoznikSpowolnienia = 1f;
 
     void OnEnable() { Wszystkie.Add(this); }
     void OnDisable() { Wszystkie.Remove(this); }
@@ -30,21 +34,41 @@ public class Owad : MonoBehaviour
         cel = 1;
         przesuniecieBujania = Random.Range(0f, 10f); // każdy owad buja się inaczej
 
-        if(typPrzeciwnika == TypPrzeciwnika.Armored)
+        if (typPrzeciwnika == TypPrzeciwnika.Armored)
         {
             predkosc -= predkosc * 0.3f;
             zycie += zycie * 0.5f;
             nagroda += 2;
         }
+        else if (typPrzeciwnika == TypPrzeciwnika.Heretic)
+        {
+            predkosc *= 1.5f;   // szybszy
+            zycie *= 0.7f;      // mniej wytrzymały
+            nagroda += 3;
+        }
+    }
+
+    // Wywoływane przez pułapki. Bierze najmocniejsze spowolnienie i najdłuższy czas.
+    public void Spowolnij(float mnoznik, float czas)
+    {
+        mnoznikSpowolnienia = Mathf.Min(mnoznikSpowolnienia, mnoznik);
+        czasSpowolnienia = Mathf.Max(czasSpowolnienia, czas);
     }
 
     void Update()
     {
         if (punkty == null || martwy) return;
 
+        if (czasSpowolnienia > 0f)
+        {
+            czasSpowolnienia -= Time.deltaTime;
+            if (czasSpowolnienia <= 0f) mnoznikSpowolnienia = 1f;
+        }
+
         Vector3 dokad = punkty[cel].position;
         Vector3 kierunek = dokad - pozycjaNaTrasie;
-        pozycjaNaTrasie = Vector3.MoveTowards(pozycjaNaTrasie, dokad, predkosc * Time.deltaTime);
+        pozycjaNaTrasie = Vector3.MoveTowards(pozycjaNaTrasie, dokad,
+            predkosc * mnoznikSpowolnienia * Time.deltaTime);
 
         // bujanie w locie
         float y = Mathf.Sin((Time.time + przesuniecieBujania) * 5f) * bujanie;

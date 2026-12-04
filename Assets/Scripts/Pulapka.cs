@@ -22,9 +22,15 @@ public class Pulapka : MonoBehaviour
         Owad cel = NajblizszyOwad();
         if (cel == null) return;
 
+        Atakuj(cel);
+        licznik = odstepAtaku;
+    }
+
+    // Domyślny atak: pocisk zadający obrażenia. Podklasy mogą to nadpisać.
+    protected virtual void Atakuj(Owad cel)
+    {
         // pocisk większy na wyższym poziomie
         Pocisk.Wystrzel(transform.position + Vector3.up * 0.5f, cel, obrazenia, kolorPocisku, 0.2f + 0.05f * poziom);
-        licznik = odstepAtaku;
     }
 
     public void Ulepsz()

@@ -344,7 +344,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PoleNaPulapke
   prefabPulapki: {fileID: 3541838291227841921, guid: 352a91702df9c1244a0b15598af025a2, type: 3}
+  prefabPulapkiSpowalniajacej: {fileID: 0}
   koszt: 25
+  kosztSpowalniajacej: 35
 --- !u!23 &167344970
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -841,7 +843,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PoleNaPulapke
   prefabPulapki: {fileID: 3541838291227841921, guid: 352a91702df9c1244a0b15598af025a2, type: 3}
+  prefabPulapkiSpowalniajacej: {fileID: 0}
   koszt: 25
+  kosztSpowalniajacej: 35
 --- !u!23 &327970167
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -1429,7 +1433,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PoleNaPulapke
   prefabPulapki: {fileID: 3541838291227841921, guid: 352a91702df9c1244a0b15598af025a2, type: 3}
+  prefabPulapkiSpowalniajacej: {fileID: 0}
   koszt: 25
+  kosztSpowalniajacej: 35
 --- !u!23 &791411222
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -2448,10 +2454,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Spawner
   prefabOwada: {fileID: 1784036575453632785, guid: 517a352e515bad4499b88c7d22d295e8, type: 3}
   trasa: {fileID: 1123016329}
+  liczbaFal: 5
   owadowWPierwszejFali: 5
   wiecejCoFale: 2
   odstep: 1
-  przerwaMiedzyFalami: 5
+  opancerzoneOdFali: 4
+  herezjaOdFali: 6
+  coIleHeretyk: 3
 --- !u!1 &1765415807
 GameObject:
   m_ObjectHideFlags: 0
@@ -2792,7 +2801,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PoleNaPulapke
   prefabPulapki: {fileID: 3541838291227841921, guid: 352a91702df9c1244a0b15598af025a2, type: 3}
+  prefabPulapkiSpowalniajacej: {fileID: 0}
   koszt: 25
+  kosztSpowalniajacej: 35
 --- !u!23 &1963579179
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -3090,7 +3101,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PoleNaPulapke
   prefabPulapki: {fileID: 3541838291227841921, guid: 352a91702df9c1244a0b15598af025a2, type: 3}
+  prefabPulapkiSpowalniajacej: {fileID: 0}
   koszt: 25
+  kosztSpowalniajacej: 35
 --- !u!23 &2045660870
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -3217,7 +3230,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PoleNaPulapke
   prefabPulapki: {fileID: 3541838291227841921, guid: 352a91702df9c1244a0b15598af025a2, type: 3}
+  prefabPulapkiSpowalniajacej: {fileID: 0}
   koszt: 25
+  kosztSpowalniajacej: 35
 --- !u!23 &2114866361
 MeshRenderer:
   m_ObjectHideFlags: 0

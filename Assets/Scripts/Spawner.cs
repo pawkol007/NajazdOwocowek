@@ -11,8 +11,10 @@ public class Spawner : MonoBehaviour
     public int liczbaFal = 5;
     public int owadowWPierwszejFali = 5;
     public int wiecejCoFale = 2;
-    public float odstep = 1f;                 // sekundy między owadami
-    public int opancerzoneOdFali = 4;         // od tej fali lecą opancerzone owady
+    public float odstep = 1f; // sekundy między owadami
+    public int opancerzoneOdFali = 4; // od tej fali lecą opancerzone owady
+    public int herezjaOdFali = 6;     // od tej fali pojawiają się heretycy
+    public int coIleHeretyk = 3;      // co który owad jest heretykiem
 
     public int Fala { get; private set; }
     public bool FalaTrwa { get; private set; }
@@ -34,11 +36,15 @@ public class Spawner : MonoBehaviour
         Fala++;
         Gra.Instancja.fala = Fala;
 
-        Owad.TypPrzeciwnika typ = Fala >= opancerzoneOdFali ? Owad.TypPrzeciwnika.Armored : Owad.TypPrzeciwnika.Basic;
+        Owad.TypPrzeciwnika typBazowy = Fala >= opancerzoneOdFali ? Owad.TypPrzeciwnika.Armored : Owad.TypPrzeciwnika.Basic;
         int ile = owadowWPierwszejFali + (Fala - 1) * wiecejCoFale;
 
         for (int i = 0; i < ile; i++)
         {
+            Owad.TypPrzeciwnika typ = typBazowy;
+            if (Fala >= herezjaOdFali && coIleHeretyk > 0 && i % coIleHeretyk == coIleHeretyk - 1)
+                typ = Owad.TypPrzeciwnika.Heretic;
+
             Owad owad = Instantiate(prefabOwada, punkty[0].position, Quaternion.identity);
             owad.Ustaw(punkty, typ);
             yield return new WaitForSeconds(odstep);
