@@ -15,11 +15,13 @@ public class Gra : MonoBehaviour
     public bool Wygrana { get; private set; }
 
     private int maxZycie;
+    private bool przyspieszenie;          // gra x2
     private GUIStyle tekst, duzy, przycisk;
 
     // prostokąty interfejsu, żeby kliknięcie w nie nie stawiało pułapki
     private Rect panel = new Rect(15, 15, 270, 135);
     private Rect Przycisk => new Rect(Screen.width / 2 - 150, Screen.height - 95, 300, 65);
+    private Rect PrzyciskSzybkosci => new Rect(Screen.width - 135, 15, 120, 55);
 
     void Awake()
     {
@@ -39,6 +41,10 @@ public class Gra : MonoBehaviour
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             return;
         }
+
+        // F przełącza przyspieszenie gry
+        if (klawiatura != null && klawiatura.fKey.wasPressedThisFrame)
+            ZmienSzybkosc();
 
         // spacja startuje następną falę
         if (klawiatura != null && klawiatura.spaceKey.wasPressedThisFrame && Spawner.Instancja != null)
@@ -68,7 +74,13 @@ public class Gra : MonoBehaviour
     private bool NadInterfejsem(Vector2 poz)
     {
         Vector2 gui = new Vector2(poz.x, Screen.height - poz.y); // GUI liczy y od góry
-        return panel.Contains(gui) || Przycisk.Contains(gui);
+        return panel.Contains(gui) || Przycisk.Contains(gui) || PrzyciskSzybkosci.Contains(gui);
+    }
+
+    private void ZmienSzybkosc()
+    {
+        przyspieszenie = !przyspieszenie;
+        Time.timeScale = przyspieszenie ? 2f : 1f;
     }
 
     public bool Zaplac(int koszt)
@@ -124,7 +136,7 @@ public class Gra : MonoBehaviour
 
         // podpowiedź na dole ekranu
         GUI.Label(new Rect(20, Screen.height - 35, 900, 30),
-            "LPM: pułapka (25)   PPM: spowalniająca (35)   Ponowne kliknięcie: ulepszenie   Spacja: start fali", tekst);
+            "LPM: pułapka (25)   PPM: spowalniająca (35)   Ponowne kliknięcie: ulepszenie   Spacja: start fali   F: x2", tekst);
 
 
         if (Koniec)
@@ -137,6 +149,11 @@ public class Gra : MonoBehaviour
             Komunikat("Wygrana! Owoce obronione");
             return;
         }
+
+        // przycisk przyspieszenia w prawym górnym rogu, podświetlony gdy gra jest przyspieszona
+        GUI.backgroundColor = przyspieszenie ? new Color(1f, 0.8f, 0.2f) : Color.white;
+        if (GUI.Button(PrzyciskSzybkosci, przyspieszenie ? "x2 ▶▶" : "x1 ▶", przycisk)) ZmienSzybkosc();
+        GUI.backgroundColor = Color.white;
 
         if (spawner == null) return;
 
