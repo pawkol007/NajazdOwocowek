@@ -11,16 +11,26 @@ public class Pulapka : MonoBehaviour
     public int poziom = 1;
     public int maxPoziom = 3;
     public int kosztUlepszenia = 30;
+    public float predkoscObrotu = 10f;
 
     private float licznik;
+    private Animator animator;
+
+    void Start()
+    {
+        animator = GetComponentInChildren<Animator>();
+    }
 
     void Update()
     {
         licznik -= Time.deltaTime;
-        if (licznik > 0f) return;
 
         Owad cel = NajblizszyOwad();
         if (cel == null) return;
+
+        ObrocDoCelu(cel);
+
+        if (licznik > 0f) return;
 
         Atakuj(cel);
         licznik = odstepAtaku;
@@ -29,8 +39,24 @@ public class Pulapka : MonoBehaviour
     // Domyślny atak: pocisk zadający obrażenia. Podklasy mogą to nadpisać.
     protected virtual void Atakuj(Owad cel)
     {
+        // Uruchomienie animacji strzału
+        if (animator != null)
+        {
+            animator.SetTrigger("Atak");
+        }
         // pocisk większy na wyższym poziomie
         Pocisk.Wystrzel(transform.position + Vector3.up * 0.5f, cel, obrazenia, kolorPocisku, 0.2f + 0.05f * poziom);
+    }
+
+    private void ObrocDoCelu(Owad cel)
+    {
+        Vector3 kierunek = cel.transform.position - transform.position;
+        kierunek.y = 0f;
+
+        if (kierunek.sqrMagnitude < 0.001f) return;
+
+        Quaternion docelowyObrot = Quaternion.LookRotation(kierunek);
+        transform.rotation = Quaternion.Slerp(transform.rotation, docelowyObrot, Time.deltaTime * predkoscObrotu);
     }
 
     public void Ulepsz()
