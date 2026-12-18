@@ -18,6 +18,7 @@ public class Owad : MonoBehaviour
     private bool martwy;
     private Vector3 pozycjaNaTrasie;
     private float przesuniecieBujania;
+    private float maxZycie; // do paska życia
 
     // spowolnienie (np. od pułapki spowalniającej)
     private float czasSpowolnienia;
@@ -46,6 +47,8 @@ public class Owad : MonoBehaviour
             zycie *= 0.7f;      // mniej wytrzymały
             nagroda += 3;
         }
+
+        maxZycie = zycie;
     }
 
     // Wywoływane przez pułapki. Bierze najmocniejsze spowolnienie i najdłuższy czas.
@@ -98,5 +101,21 @@ public class Owad : MonoBehaviour
             Gra.Instancja.DodajSkrzydelka(nagroda);
             Destroy(gameObject);
         }
+    }
+
+    // pasek życia nad owadem: zielony, przy końcu czerwony
+    void OnGUI()
+    {
+        if (martwy || maxZycie <= 0f || Camera.main == null) return;
+        Vector3 ekran = Camera.main.WorldToScreenPoint(transform.position + Vector3.up * 0.6f);
+        if (ekran.z < 0) return;
+
+        float procent = Mathf.Clamp01(zycie / maxZycie);
+        Rect r = new Rect(ekran.x - 20, Screen.height - ekran.y - 4, 40, 7);
+        GUI.color = Color.black;
+        GUI.DrawTexture(r, Texture2D.whiteTexture);
+        GUI.color = Color.Lerp(Color.red, Color.green, procent);
+        GUI.DrawTexture(new Rect(r.x + 1, r.y + 1, (r.width - 2) * procent, r.height - 2), Texture2D.whiteTexture);
+        GUI.color = Color.white;
     }
 }

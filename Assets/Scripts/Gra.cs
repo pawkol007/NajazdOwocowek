@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
-// Stan gry: skrzydełka, życie miski, klikanie w pola i interfejs na ekranie
+// Stan gry: skrzydełka, życie miski, klikanie w pola (interfejs rysuje Hud)
 public class Gra : MonoBehaviour
 {
     public static Gra Instancja { get; private set; }
@@ -16,18 +16,22 @@ public class Gra : MonoBehaviour
 
     private int maxZycie;
     private bool przyspieszenie;          // gra x2
-    private GUIStyle tekst, duzy, przycisk;
+    private LineRenderer kolo;            // podgląd zasięgu pułapki
+    private float brakSkrzydelekDo;       // do kiedy pokazywać "Za mało skrzydełek!"
+    private Hud hud;
 
-    // prostokąty interfejsu, żeby kliknięcie w nie nie stawiało pułapki
-    private Rect panel = new Rect(15, 15, 270, 135);
-    private Rect Przycisk => new Rect(Screen.width / 2 - 150, Screen.height - 95, 300, 65);
-    private Rect PrzyciskSzybkosci => new Rect(Screen.width - 135, 15, 120, 55);
+    // dane dla interfejsu
+    public int MaxZycie => maxZycie;
+    public bool Przyspieszenie => przyspieszenie;
+    public bool BrakSkrzydelek => Time.unscaledTime < brakSkrzydelekDo;
 
     void Awake()
     {
         Instancja = this;
         Time.timeScale = 1f;
         maxZycie = zycieMiski;
+        kolo = StworzKolo();
+        hud = gameObject.AddComponent<Hud>();
     }
 
     void Update()
@@ -37,6 +41,7 @@ public class Gra : MonoBehaviour
 
         if (Koniec || Wygrana)
         {
+            kolo.enabled = false;
             if (klawiatura != null && klawiatura.rKey.wasPressedThisFrame)
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             return;
@@ -50,34 +55,60 @@ public class Gra : MonoBehaviour
         if (klawiatura != null && klawiatura.spaceKey.wasPressedThisFrame && Spawner.Instancja != null)
             Spawner.Instancja.StartFali();
 
-        // kliknięcie w pole stawia pułapkę albo ją ulepsza
-        // lewy przycisk: zwykła pułapka, prawy: spowalniająca
-        if (mysz != null && (mysz.leftButton.wasPressedThisFrame || mysz.rightButton.wasPressedThisFrame))
+        if (mysz == null) return;
+
+        // co klatkę sprawdzamy, co jest pod myszką (pole albo pułapka)
+        Vector2 poz = mysz.position.ReadValue();
+        PoleNaPulapke pole = null;
+        Pulapka podMysza = null;
+        if (!hud.Zawiera(poz) && Physics.Raycast(Camera.main.ScreenPointToRay(poz), out RaycastHit trafienie, 200f))
         {
-            Vector2 poz = mysz.position.ReadValue();
-            if (NadInterfejsem(poz)) return;
-
-            Ray promien = Camera.main.ScreenPointToRay(poz);
-            if (Physics.Raycast(promien, out RaycastHit trafienie, 200f))
-            {
-                var pole = trafienie.collider.GetComponent<PoleNaPulapke>();
-                if (pole != null)
-                {
-                    if (mysz.leftButton.wasPressedThisFrame) pole.Postaw();
-                    else pole.PostawSpowalniajaca();
-                }
-            }
+            pole = trafienie.collider.GetComponent<PoleNaPulapke>();
+            podMysza = pole != null ? pole.Pulapka : trafienie.collider.GetComponentInParent<Pulapka>();
         }
+        PokazZasieg(podMysza);
 
+        if (pole == null) return;
+
+        // LPM: zwykła pułapka / ulepszenie, Shift+LPM: sprzedaż, PPM: spowalniająca
+        bool shift = klawiatura != null && klawiatura.shiftKey.isPressed;
+        if (mysz.leftButton.wasPressedThisFrame)
+        {
+            if (shift) pole.Sprzedaj();
+            else pole.Postaw();
+        }
+        else if (mysz.rightButton.wasPressedThisFrame)
+            pole.PostawSpowalniajaca();
     }
 
-    private bool NadInterfejsem(Vector2 poz)
+    // okrąg z linii, przesuwany pod pułapkę wskazaną myszką
+    private LineRenderer StworzKolo()
     {
-        Vector2 gui = new Vector2(poz.x, Screen.height - poz.y); // GUI liczy y od góry
-        return panel.Contains(gui) || Przycisk.Contains(gui) || PrzyciskSzybkosci.Contains(gui);
+        var lr = new GameObject("PodgladZasiegu").AddComponent<LineRenderer>();
+        lr.useWorldSpace = true;
+        lr.loop = true;
+        lr.positionCount = 64;
+        lr.widthMultiplier = 0.05f;
+        lr.material = new Material(Shader.Find("Sprites/Default"));
+        lr.startColor = lr.endColor = new Color(1f, 1f, 1f, 0.8f);
+        lr.enabled = false;
+        return lr;
     }
 
-    private void ZmienSzybkosc()
+    private void PokazZasieg(Pulapka p)
+    {
+        kolo.enabled = p != null;
+        if (p == null) return;
+
+        Vector3 srodek = p.transform.position + Vector3.down * 0.45f; // tuż nad stołem
+        for (int i = 0; i < kolo.positionCount; i++)
+        {
+            float kat = i * Mathf.PI * 2f / kolo.positionCount;
+            kolo.SetPosition(i, srodek + new Vector3(Mathf.Cos(kat), 0f, Mathf.Sin(kat)) * p.zasieg);
+        }
+    }
+
+    public void ZmienSzybkosc()
     {
         przyspieszenie = !przyspieszenie;
         Time.timeScale = przyspieszenie ? 2f : 1f;
@@ -85,7 +116,11 @@ public class Gra : MonoBehaviour
 
     public bool Zaplac(int koszt)
     {
-        if (skrzydelka < koszt) return false;
+        if (skrzydelka < koszt)
+        {
+            brakSkrzydelekDo = Time.unscaledTime + 1.5f;
+            return false;
+        }
         skrzydelka -= koszt;
         return true;
     }
@@ -112,85 +147,5 @@ public class Gra : MonoBehaviour
         if (Koniec) return;
         Wygrana = true;
         Time.timeScale = 0f;
-    }
-
-    void OnGUI()
-    {
-        if (tekst == null)
-        {
-            tekst = new GUIStyle(GUI.skin.label) { fontSize = 22, fontStyle = FontStyle.Bold };
-            tekst.normal.textColor = Color.white;
-            duzy = new GUIStyle(tekst) { fontSize = 44, alignment = TextAnchor.MiddleCenter };
-            przycisk = new GUIStyle(GUI.skin.button) { fontSize = 26, fontStyle = FontStyle.Bold };
-        }
-
-        var spawner = Spawner.Instancja;
-        int liczbaFal = spawner != null ? spawner.liczbaFal : 0;
-
-        // panel z informacjami
-        Ramka(panel);
-        GUI.Label(new Rect(30, 22, 250, 30), "Skrzydełka: " + skrzydelka, tekst);
-        GUI.Label(new Rect(30, 55, 250, 30), "Miska: " + zycieMiski + " / " + maxZycie, tekst);
-        Pasek(new Rect(30, 87, 240, 12), (float)zycieMiski / maxZycie);
-        GUI.Label(new Rect(30, 105, 250, 30), "Fala: " + fala + " / " + liczbaFal, tekst);
-
-        // podpowiedź na dole ekranu
-        GUI.Label(new Rect(20, Screen.height - 35, 900, 30),
-            "LPM: pułapka (25)   PPM: spowalniająca (35)   Ponowne kliknięcie: ulepszenie   Spacja: start fali   F: x2", tekst);
-
-
-        if (Koniec)
-        {
-            Komunikat("Owady zjadły owoce!");
-            return;
-        }
-        if (Wygrana)
-        {
-            Komunikat("Wygrana! Owoce obronione");
-            return;
-        }
-
-        // przycisk przyspieszenia w prawym górnym rogu, podświetlony gdy gra jest przyspieszona
-        GUI.backgroundColor = przyspieszenie ? new Color(1f, 0.8f, 0.2f) : Color.white;
-        if (GUI.Button(PrzyciskSzybkosci, przyspieszenie ? "x2 ▶▶" : "x1 ▶", przycisk)) ZmienSzybkosc();
-        GUI.backgroundColor = Color.white;
-
-        if (spawner == null) return;
-
-        if (spawner.MoznaStartowac)
-        {
-            string napis = spawner.Fala == 0 ? "Start" : "Następna fala (" + (spawner.Fala + 1) + "/" + liczbaFal + ")";
-            if (GUI.Button(Przycisk, napis, przycisk)) spawner.StartFali();
-        }
-        else if (spawner.FalaTrwa)
-        {
-            GUI.Label(new Rect(0, 20, Screen.width, 40), "Fala " + spawner.Fala + " w toku...", new GUIStyle(tekst) { alignment = TextAnchor.UpperCenter });
-        }
-    }
-
-    // półprzezroczyste tło pod tekstem
-    private void Ramka(Rect r)
-    {
-        GUI.color = new Color(0, 0, 0, 0.55f);
-        GUI.DrawTexture(r, Texture2D.whiteTexture);
-        GUI.color = Color.white;
-    }
-
-    // pasek życia miski: zielony, przy końcu czerwony
-    private void Pasek(Rect r, float procent)
-    {
-        GUI.color = new Color(0.25f, 0.25f, 0.25f);
-        GUI.DrawTexture(r, Texture2D.whiteTexture);
-        GUI.color = Color.Lerp(Color.red, Color.green, procent);
-        GUI.DrawTexture(new Rect(r.x, r.y, r.width * procent, r.height), Texture2D.whiteTexture);
-        GUI.color = Color.white;
-    }
-
-    private void Komunikat(string tytul)
-    {
-        var r = new Rect(Screen.width / 2 - 300, Screen.height / 2 - 90, 600, 180);
-        Ramka(r);
-        GUI.Label(new Rect(r.x, r.y + 25, r.width, 60), tytul, duzy);
-        GUI.Label(new Rect(r.x, r.y + 105, r.width, 40), "Wciśnij R, aby zagrać ponownie", new GUIStyle(tekst) { alignment = TextAnchor.MiddleCenter });
     }
 }

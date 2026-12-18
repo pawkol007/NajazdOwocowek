@@ -11,6 +11,7 @@ public class Pulapka : MonoBehaviour
     public int poziom = 1;
     public int maxPoziom = 3;
     public int kosztUlepszenia = 30;
+    public int wydane; // koszt postawienia + ulepszeń, połowa wraca przy sprzedaży
     public float predkoscObrotu = 10f;
 
     private float licznik;
@@ -63,6 +64,7 @@ public class Pulapka : MonoBehaviour
     {
         if (poziom >= maxPoziom || !Gra.Instancja.Zaplac(kosztUlepszenia)) return;
 
+        wydane += kosztUlepszenia;
         poziom++;
         obrazenia++;
         odstepAtaku *= 0.8f;
